@@ -1,0 +1,4 @@
+agent_id,agent_name,supervisor,unit,fcr_pct,aht_sec,csat
+EMP_001,Agent_Demo_01,Supervisor_Alpha,UNIT_A,84.5,312,4.7
+EMP_002,Agent_Demo_02,Supervisor_Alpha,UNIT_A,81.2,328,4.6
+EMP_003,Agent_Demo_03,Supervisor_Beta,UNIT_B,86.1,295,4.8

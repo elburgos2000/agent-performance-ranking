@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking FCR & AHT · Kestrel Telecom UNIT_A</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; }
+    .glass { background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
+    .card-hover { transition: transform .15s ease, border-color .15s ease; }
+    .card-hover:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.35); }
+    .tab-active { background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); color: #fff; box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35); }
+    .mode-active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+    .pulse-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-800/80">
+    <div class="max-w-[1560px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-red-700 flex items-center justify-center shadow-lg shadow-rose-900/40 font-extrabold text-white text-lg">
+          R
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+            Ranking FCR &amp; AHT
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Kestrel Telecom UNIT_A</span>
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-0.5">
+            <span id="hdrLastUpdated">Última act.: --</span>
+            <span>·</span>
+            <span id="hdrDates">AHT: -- | FCR Cerrado: --</span>
+            <span>·</span>
+            <span id="hdrBridgeBadge" class="inline-flex items-center gap-1.5 font-medium text-slate-400">
+              <span class="w-2 h-2 rounded-full bg-slate-500"></span> Puente SQL: Verificando...
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnSyncOpen" onclick="openSyncModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-900/30 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Actualizar Datos
+        </button>
+        <button onclick="exportExcel()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar Excel
+        </button>
+        <button onclick="switchTab('config')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-medium transition">
+          ⚙️ Metas
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Sync Banner (visible when sync is pending/running/error) -->
+    <div id="syncBanner" class="hidden border-t border-slate-800 bg-slate-900/95 px-4 py-2">
+      <div class="max-w-[1560px] mx-auto flex items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2.5">
+          <span id="syncBannerSpinner" class="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></span>
+          <span id="syncBannerText" class="text-emerald-300 font-medium">Sincronizando datos...</span>
+        </div>
+        <button onclick="document.getElementById('syncBanner').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1560px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- MODE + FILTERS BAR -->
+    <section class="glass rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- View Modes -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="modeHoy" onclick="setMode('hoy')" class="mode-active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 transition">
+            ⚡ Foto Hoy (AHT D-1 + FCR Cerrado)
+          </button>
+          <button id="modeDia" onclick="setMode('dia')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+            📅 Por Fecha Exacta
+          </button>
+          <button id="modeAcum" onclick="setMode('acumulado')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+            📈 Acumulado (Periodo)
+          </button>
+        </div>
+
+        <!-- Date Controls (dynamic by mode) -->
+        <div id="dateControls" class="hidden flex flex-wrap items-center gap-2 text-xs">
+          <div id="quickDiaBtns" class="hidden flex items-center gap-1.5">
+            <button onclick="pickQuickDay('aht')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-medium">Ayer (D-1)</button>
+            <button onclick="pickQuickDay('fcr')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-medium">Últ. Cerrado (D-8)</button>
+          </div>
+          <div id="quickAcumBtns" class="hidden flex items-center gap-1.5">
+            <button onclick="pickQuickRange('mes')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-medium">Mes Actual</button>
+            <button onclick="pickQuickRange('mes_ant')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-violet-300 font-medium">Mes Anterior</button>
+            <button onclick="pickQuickRange('7d')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium">Últ. 7 días</button>
+            <button onclick="pickQuickRange('15d')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium">Últ. 15 días</button>
+          </div>
+          <label id="lblDesde" class="text-slate-400">Fecha:</label>
+          <input id="inpFechaInicio" type="date" onchange="loadData()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs focus:outline-none focus:border-sky-500" />
+          <span id="lblHastaWrap" class="hidden inline-flex items-center gap-1.5">
+            <span class="text-slate-400">a</span>
+            <input id="inpFechaFin" type="date" onchange="loadData()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs focus:outline-none focus:border-sky-500" />
+          </span>
+        </div>
+      </div>
+
+      <!-- Filters row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-800/80">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Cola</label>
+          <select id="selCola" onchange="loadData()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
+            <option value="Todas">Todas las colas (6)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">ACM</label>
+          <select id="selAcm" onchange="loadData()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
+            <option value="Todos">Todos los ACM</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Supervisor</label>
+          <select id="selSup" onchange="loadData()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
+            <option value="Todos">Todos los Supervisores</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Buscar agente / usuario / CCMS</label>
+          <div class="flex gap-2">
+            <input id="inpSearch" type="text" placeholder="Ej. Brayan, v.usuario, 12345..." oninput="debouncedLoad()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <button onclick="resetFilters()" title="Limpiar filtros" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">Limpiar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPTY STATE -->
+    <div id="emptyState" class="hidden glass rounded-2xl p-10 text-center space-y-3">
+      <div class="text-4xl">📡</div>
+      <h2 class="text-lg font-bold text-white">Sin datos cargados todavía</h2>
+      <p id="emptyMsg" class="text-sm text-slate-400 max-w-md mx-auto">Presiona "Actualizar Datos" o ejecuta el sincronizador desde tu PC corporativo para cargar las métricas de SQL Server.</p>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <div id="dashContent" class="space-y-5">
+
+      <!-- KPI CARDS -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="glass card-hover rounded-2xl p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Llave Global (Key)</div>
+          <div id="kpiKey" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">--</div>
+          <div id="kpiKeySub" class="text-xs text-slate-400 mt-1">Media llamadas/agente</div>
+        </div>
+        <div class="glass card-hover rounded-2xl p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">En Ranking Oficial</div>
+          <div id="kpiRanking" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">--</div>
+          <div id="kpiRankingSub" class="text-xs text-slate-400 mt-1">Llave + ≥ 1 punto</div>
+        </div>
+        <div class="glass card-hover rounded-2xl p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Doble Punto (2/2)</div>
+          <div id="kpiDoble" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">--</div>
+          <div id="kpiDobleSub" class="text-xs text-slate-400 mt-1">Cumplen FCR + AHT</div>
+        </div>
+        <div class="glass card-hover rounded-2xl p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-400">Casi Alcanzan</div>
+          <div id="kpiNear" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">--</div>
+          <div id="kpiNearSub" class="text-xs text-slate-400 mt-1">Oportunidades de coaching</div>
+        </div>
+        <div class="glass card-hover rounded-2xl p-4 col-span-2 lg:col-span-1">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-violet-400">FCR Cerrado / AHT</div>
+          <div id="kpiFcrAht" class="text-xl sm:text-2xl font-extrabold text-white mt-1">--</div>
+          <div id="kpiFcrAhtSub" class="text-xs text-slate-400 mt-1">Ponderado filtrado</div>
+        </div>
+      </section>
+
+      <!-- ACTIVE VIEW LABEL + TABS -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="tabBtnRanking" onclick="switchTab('ranking')" class="tab-active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            🏆 Ranking Oficial <span id="cntRanking" class="ml-1 px-1.5 py-0.5 rounded-full bg-black/25 text-[11px]">0</span>
+          </button>
+          <button id="tabBtnNear" onclick="switchTab('near')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/80 transition">
+            🎯 Casi Alcanzan <span id="cntNear" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-900 text-[11px]">0</span>
+          </button>
+          <button id="tabBtnColas" onclick="switchTab('colas')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/80 transition">
+            📊 Por Cola y Día a Día
+          </button>
+          <button id="tabBtnConfig" onclick="switchTab('config')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/80 transition">
+            ⚙️ Metas y Reglas
+          </button>
+        </div>
+        <div id="activeModePill" class="text-xs font-medium text-sky-300 bg-sky-500/10 border border-sky-500/25 px-3 py-1.5 rounded-full">
+          --
+        </div>
+      </div>
+
+      <!-- TAB 1: RANKING OFICIAL -->
+      <section id="tabRanking" class="space-y-4">
+        <!-- Podium Top 3 -->
+        <div id="podiumGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+        <!-- Ranking Table -->
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Tabla de Posiciones · Ranking Oficial</h2>
+              <p class="text-xs text-slate-400">Agentes que cumplieron la Llave Global de llamadas y obtuvieron al menos 1 punto en FCR o AHT.</p>
+            </div>
+            <span id="rankTableCount" class="text-xs text-slate-400 font-medium"></span>
+          </div>
+          <div class="overflow-x-auto max-h-[620px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="sticky top-0 bg-slate-900/95 text-slate-300 text-[11px] uppercase tracking-wider border-b border-slate-800 z-10">
+                <tr>
+                  <th class="py-3 px-3 text-center w-12">#</th>
+                  <th class="py-3 px-3">Agente</th>
+                  <th class="py-3 px-3">Cola</th>
+                  <th class="py-3 px-3">Supervisor / ACM</th>
+                  <th class="py-3 px-3 text-right">Llamadas</th>
+                  <th class="py-3 px-3 text-center">Llave</th>
+                  <th class="py-3 px-3 text-right">FCR 7D</th>
+                  <th class="py-3 px-3 text-right">AHT (s)</th>
+                  <th class="py-3 px-3 text-center bg-emerald-950/30 text-emerald-300">PTOS FCR</th>
+                  <th class="py-3 px-3 text-center bg-sky-950/30 text-sky-300">PTOS AHT</th>
+                  <th class="py-3 px-3 text-center bg-amber-950/30 text-amber-300">TOTAL</th>
+                </tr>
+              </thead>
+              <tbody id="rankingTbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CASI ALCANZAN -->
+      <section id="tabNear" class="hidden space-y-4">
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-white">Hoja "Casi Alcanzan" · Oportunidades de Entrada al Ranking</h2>
+              <p class="text-xs text-slate-400">Agentes que aún no sumaron puntos: identifica quién ya cumple FCR/AHT y solo le faltaron llamadas para la Llave, o quién cumplió la Llave y quedó cerca de la meta.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button onclick="setNearFilter('Todos')" id="nfTodos" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold">Todos</button>
+              <button onclick="setNearFilter('Falta solo Llave')" id="nfLlave" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium">Falta solo Llave (KPI OK)</button>
+              <button onclick="setNearFilter('Cumplió Llave')" id="nfKpi" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium">Cumplió Llave (sin pto)</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[620px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="sticky top-0 bg-slate-900/95 text-slate-300 text-[11px] uppercase tracking-wider border-b border-slate-800 z-10">
+                <tr>
+                  <th class="py-3 px-3">Agente</th>
+                  <th class="py-3 px-3">Cola</th>
+                  <th class="py-3 px-3">Supervisor</th>
+                  <th class="py-3 px-3 text-right">Llamadas vs Key</th>
+                  <th class="py-3 px-3 text-center">Llave</th>
+                  <th class="py-3 px-3 text-right">FCR 7D (Meta)</th>
+                  <th class="py-3 px-3 text-right">AHT (Meta)</th>
+                  <th class="py-3 px-3">Diagnóstico / Qué le faltó</th>
+                </tr>
+              </thead>
+              <tbody id="nearTbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: POR COLA Y DIA A DIA -->
+      <section id="tabColas" class="hidden space-y-4">
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800">
+            <h2 class="text-sm font-bold text-white">Resumen por Cola · Metas vs Resultado Real</h2>
+            <p class="text-xs text-slate-400">Las 6 colas oficiales participantes: General, Soho, OTT, EasY, Factura y Canjes.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-900/95 text-slate-300 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <tr>
+                  <th class="py-3 px-4">Cola</th>
+                  <th class="py-3 px-3 text-center">Meta FCR</th>
+                  <th class="py-3 px-3 text-center">Meta AHT</th>
+                  <th class="py-3 px-3 text-right">Agentes</th>
+                  <th class="py-3 px-3 text-right">Cumplen Key</th>
+                  <th class="py-3 px-3 text-right">En Ranking</th>
+                  <th class="py-3 px-3 text-right">Doble Pto</th>
+                  <th class="py-3 px-3 text-right">FCR Real</th>
+                  <th class="py-3 px-3 text-right">AHT Real</th>
+                  <th class="py-3 px-3 text-center text-emerald-300">PTOS FCR</th>
+                  <th class="py-3 px-3 text-center text-sky-300">PTOS AHT</th>
+                  <th class="py-3 px-3 text-center text-amber-300">TOTAL PTOS</th>
+                </tr>
+              </thead>
+              <tbody id="colasTbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="glass rounded-2xl p-4 lg:col-span-2">
+            <h3 class="text-sm font-bold text-white mb-1">Evolución Día a Día · Puntos FCR / AHT y Llave Global</h3>
+            <p class="text-xs text-slate-400 mb-3">Haz clic en cualquier punto o usa el modo "Por Fecha Exacta" para inspeccionar un día puntual.</p>
+            <div class="h-72"><canvas id="chartDaily"></canvas></div>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <h3 class="text-sm font-bold text-white mb-1">Puntos Obtenidos por Cola</h3>
+            <p class="text-xs text-slate-400 mb-3">Comparativo PTOS FCR vs PTOS AHT.</p>
+            <div class="h-72"><canvas id="chartColas"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CONFIGURACION Y METAS -->
+      <section id="tabConfig" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Metas por cola -->
+          <div class="glass rounded-2xl p-5 space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-white">Metas Oficiales por Cola (Editables con PIN)</h2>
+              <p class="text-xs text-slate-400">Al guardar, todo el ranking y los puntos se recalculan al instante sin tocar SQL ni código.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm">
+                <thead class="text-slate-400 text-[11px] uppercase border-b border-slate-800">
+                  <tr>
+                    <th class="py-2 text-left">Cola</th>
+                    <th class="py-2 text-center">Meta FCR (≥ %)</th>
+                    <th class="py-2 text-center">Meta AHT (≤ seg)</th>
+                  </tr>
+                </thead>
+                <tbody id="cfgMetasTbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 space-y-3">
+              <div>
+                <label class="block text-xs text-slate-300 font-medium mb-1">Regla de la Llave Global (Key)</label>
+                <select id="cfgKeyMode" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100">
+                  <option value="exact">Exacta: Atendidas ≥ Media Global (ej. media 16.27 → 17+ llamadas)</option>
+                  <option value="floor">Redondeo inferior: Atendidas ≥ Piso de la Media (ej. media 16.27 → 16+ llamadas)</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-end gap-2">
+                <div class="flex-1 min-w-[140px]">
+                  <label class="block text-xs text-slate-300 font-medium mb-1">PIN de Operación / Admin</label>
+                  <input id="cfgPin" type="password" placeholder="Ingresa el PIN" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100" />
+                </div>
+                <button onclick="saveConfig()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold shadow-lg shadow-rose-900/30 transition">
+                  Guardar Cambios
+                </button>
+              </div>
+              <p id="cfgStatusMsg" class="text-xs font-medium"></p>
+            </div>
+          </div>
+
+          <!-- Reasignacion de Supervisores + Historial de Sincronizaciones -->
+          <div class="space-y-4">
+            <div class="glass rounded-2xl p-5 space-y-3">
+              <div>
+                <h2 class="text-sm font-bold text-white">Asignación Especial Supervisor → Cola (Opcional)</h2>
+                <p class="text-xs text-slate-400">Por ejemplo, si deseas asignar explícitamente un supervisor (ej. Ops_Member_1277 o Ops_Member_1177) a la cola <b>OTT</b> o <b>Soho</b>.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <select id="cfgOvSup" class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"></select>
+                <select id="cfgOvCola" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100">
+                  <option value="General">General</option>
+                  <option value="Soho">Soho</option>
+                  <option value="OTT">OTT</option>
+                  <option value="EasY">EasY</option>
+                  <option value="Factura">Factura</option>
+                  <option value="Canjes">Canjes</option>
+                </select>
+                <button onclick="addOverride()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">Agregar</button>
+              </div>
+              <div id="cfgOvList" class="space-y-1.5 text-xs"></div>
+            </div>
+
+            <div class="glass rounded-2xl p-5 space-y-3">
+              <h2 class="text-sm font-bold text-white">Historial de Actualizaciones</h2>
+              <div id="syncHistoryList" class="space-y-1.5 text-xs max-h-52 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL ACTUALIZAR DATOS (AUTOGESTION OPERACION SIN PERMISOS SQL) -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-700 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Actualizar Datos desde SQL Server</h3>
+          <p class="text-xs text-slate-400 mt-0.5">No necesitas permisos de base de datos. Esta acción le indica al puente automático que extraiga los datos frescos y actualice la web.</p>
+        </div>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+      </div>
+
+      <div id="modalBridgeInfo" class="rounded-xl p-3 text-xs border"></div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 font-medium mb-1">Tu nombre (para registro)</label>
+          <input id="syncName" type="text" placeholder="Ej. Ops_Member_1277 / Operación UNIT_A" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 font-medium mb-1">PIN de actualización</label>
+          <input id="syncPin" type="password" placeholder="Ingresa el PIN operativo" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <p id="syncModalErr" class="text-xs text-rose-400 font-medium hidden"></p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSyncModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancelar</button>
+        <button id="btnTriggerSync" onclick="triggerRemoteSync()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-900/30">
+          Ejecutar Actualización Ahora
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+let state = {
+  modo: 'hoy',
+  tab: 'ranking',
+  nearFilter: 'Todos',
+  data: null,
+  overridesDraft: {},
+  chartDaily: null,
+  chartColas: null,
+  syncPollTimer: null,
+  searchTimer: null,
+};
+
+const COLA_BADGE = {
+  General: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+  Soho:    'bg-violet-500/15 text-violet-300 border-violet-500/30',
+  OTT:     'bg-pink-500/15 text-pink-300 border-pink-500/30',
+  EasY:    'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  Factura: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  Canjes:  'bg-orange-500/15 text-orange-300 border-orange-500/30',
+};
+
+function fmtNum(v, dec=0) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';
+  return Number(v).toLocaleString('es-CO', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function debouncedLoad() {
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(() => loadData(), 280);
+}
+
+function setMode(m) {
+  state.modo = m;
+  ['modeHoy', 'modeDia', 'modeAcum'].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500 transition';
+  });
+  const activeId = m === 'hoy' ? 'modeHoy' : (m === 'dia' ? 'modeDia' : 'modeAcum');
+  document.getElementById(activeId).className = 'mode-active px-3 py-1.5 rounded-lg text-xs font-semibold border transition';
+
+  const dc = document.getElementById('dateControls');
+  const qd = document.getElementById('quickDiaBtns');
+  const qa = document.getElementById('quickAcumBtns');
+  const hw = document.getElementById('lblHastaWrap');
+  const ld = document.getElementById('lblDesde');
+
+  if (m === 'hoy') {
+    dc.classList.add('hidden');
+  } else if (m === 'dia') {
+    dc.classList.remove('hidden');
+    qd.classList.remove('hidden');
+    qa.classList.add('hidden');
+    hw.classList.add('hidden');
+    ld.textContent = 'Fecha:';
+    if (state.data && state.data.filters) {
+      const f = document.getElementById('inpFechaInicio');
+      if (!f.value) f.value = state.data.filters.max_date;
+      document.getElementById('inpFechaFin').value = f.value;
+    }
+  } else {
+    dc.classList.remove('hidden');
+    qd.classList.add('hidden');
+    qa.classList.remove('hidden');
+    hw.classList.remove('hidden');
+    ld.textContent = 'Desde:';
+    if (state.data && state.data.filters) {
+      const fMax = state.data.filters.max_date;
+      const ym = fMax.slice(0, 7);
+      const firstOfMonth = (state.data.filters.available_dates || []).find(d => d.startsWith(ym)) || state.data.filters.min_date;
+      document.getElementById('inpFechaInicio').value = firstOfMonth;
+      document.getElementById('inpFechaFin').value = fMax;
+    }
+  }
+  loadData();
+}
+
+function pickQuickDay(kind) {
+  if (!state.data || !state.data.filters) return;
+  const target = kind === 'fcr' ? state.data.filters.last_closed_date : state.data.filters.max_date;
+  document.getElementById('inpFechaInicio').value = target;
+  document.getElementById('inpFechaFin').value = target;
+  loadData();
+}
+
+function pickQuickRange(kind) {
+  if (!state.data || !state.data.filters) return;
+  const dates = state.data.filters.available_dates || [];
+  let fMax = state.data.filters.max_date;
+  let fMin = state.data.filters.min_date;
+  if (kind === 'mes') {
+    const ym = fMax.slice(0, 7);
+    fMin = dates.find(d => d.startsWith(ym)) || fMin;
+  } else if (kind === 'mes_ant') {
+    const curYm = fMax.slice(0, 7);
+    const prevDates = dates.filter(d => d.slice(0, 7) < curYm);
+    if (prevDates.length) {
+      const prevYm = prevDates[prevDates.length - 1].slice(0, 7);
+      const onlyPrev = prevDates.filter(d => d.startsWith(prevYm));
+      fMin = onlyPrev[0];
+      fMax = onlyPrev[onlyPrev.length - 1];
+    }
+  } else if (kind === '7d') {
+    fMin = dates[Math.max(0, dates.length - 7)] || fMin;
+  } else if (kind === '15d') {
+    fMin = dates[Math.max(0, dates.length - 15)] || fMin;
+  }
+  document.getElementById('inpFechaInicio').value = fMin;
+  document.getElementById('inpFechaFin').value = fMax;
+  loadData();
+}
+
+function resetFilters() {
+  document.getElementById('selCola').value = 'Todas';
+  document.getElementById('selAcm').value = 'Todos';
+  document.getElementById('selSup').value = 'Todos';
+  document.getElementById('inpSearch').value = '';
+  loadData();
+}
+
+function switchTab(t) {
+  state.tab = t;
+  const map = {
+    ranking: ['tabRanking', 'tabBtnRanking'],
+    near:    ['tabNear', 'tabBtnNear'],
+    colas:   ['tabColas', 'tabBtnColas'],
+    config:  ['tabConfig', 'tabBtnConfig'],
+  };
+  Object.entries(map).forEach(([k, [secId, btnId]]) => {
+    document.getElementById(secId).classList.toggle('hidden', k !== t);
+    const b = document.getElementById(btnId);
+    if (k === t) {
+      b.className = 'tab-active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition';
+    } else {
+      b.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/80 transition';
+    }
+  });
+  if (t === 'colas' && state.data && !state.data.empty) {
+    renderCharts(state.data);
+  }
+}
+
+function buildQueryParams() {
+  const params = new URLSearchParams();
+  params.set('modo', state.modo);
+  if (state.modo === 'dia') {
+    const d = document.getElementById('inpFechaInicio').value;
+    if (d) { params.set('fecha_inicio', d); params.set('fecha_fin', d); }
+  } else if (state.modo === 'acumulado') {
+    const d1 = document.getElementById('inpFechaInicio').value;
+    const d2 = document.getElementById('inpFechaFin').value;
+    if (d1) params.set('fecha_inicio', d1);
+    if (d2) params.set('fecha_fin', d2);
+  }
+  params.set('cola', document.getElementById('selCola').value || 'Todas');
+  params.set('acm', document.getElementById('selAcm').value || 'Todos');
+  params.set('supervisor', document.getElementById('selSup').value || 'Todos');
+  params.set('search', document.getElementById('inpSearch').value || '');
+  return params.toString();
+}
+
+async function loadData() {
+  try {
+    const res = await fetch(`./api/overview?${buildQueryParams()}`);
+    const data = await res.json();
+    state.data = data;
+    updateSyncHeader(data.sync);
+
+    if (data.empty) {
+      document.getElementById('emptyState').classList.remove('hidden');
+      document.getElementById('dashContent').classList.add('hidden');
+      document.getElementById('emptyMsg').textContent = data.message || 'Sin datos.';
+      return;
+    }
+
+    document.getElementById('emptyState').classList.add('hidden');
+    document.getElementById('dashContent').classList.remove('hidden');
+
+    populateFiltersOnce(data.filters);
+    renderKPIs(data.kpis);
+    renderPodium(data.ranking_oficial);
+    renderRankingTable(data.ranking_oficial, data.modo);
+    renderNearTable(data.casi_alcanzan);
+    renderColasTable(data.resumen_colas);
+    renderConfigPanel(data.config, data.filters, data.sync);
+    if (state.tab === 'colas') renderCharts(data);
+  } catch (err) {
+    console.error('Error cargando datos:', err);
+  }
+}
+
+let filtersInitialized = false;
+function populateFiltersOnce(f) {
+  if (!f) return;
+  const f1 = document.getElementById('inpFechaInicio');
+  const f2 = document.getElementById('inpFechaFin');
+  f1.min = f.min_date; f1.max = f.max_date;
+  f2.min = f.min_date; f2.max = f.max_date;
+
+  if (filtersInitialized) return;
+  filtersInitialized = true;
+
+  const fillSel = (id, items, defaultLabel) => {
+    const sel = document.getElementById(id);
+    const curr = sel.value;
+    sel.innerHTML = items.map(v => `<option value="${v}">${v === 'Todas' || v === 'Todos' ? defaultLabel : v}</option>`).join('');
+    if (items.includes(curr)) sel.value = curr;
+  };
+  fillSel('selCola', f.colas, 'Todas las colas (6)');
+  fillSel('selAcm', f.acms, 'Todos los ACM');
+  fillSel('selSup', f.supervisores, 'Todos los Supervisores');
+}
+
+function updateSyncHeader(sync) {
+  if (!sync) return;
+  document.getElementById('hdrLastUpdated').textContent = `Última act.: ${sync.last_updated || 'Pendiente'}`;
+  document.getElementById('hdrDates').textContent = `AHT: ${sync.last_aht_date || '--'} | FCR Cerrado: ${sync.last_fcr_closed_date || '--'}`;
+
+  const badge = document.getElementById('hdrBridgeBadge');
+  if (sync.bridge_online) {
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span><span class="text-emerald-300">Puente SQL: Online</span>`;
+  } else {
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="text-amber-300">Puente SQL: En espera</span>`;
+  }
+
+  const banner = document.getElementById('syncBanner');
+  const bText = document.getElementById('syncBannerText');
+  const bSpin = document.getElementById('syncBannerSpinner');
+  if (sync.status === 'pending' || sync.status === 'running') {
+    banner.classList.remove('hidden');
+    bSpin.classList.remove('hidden');
+    bText.className = 'text-emerald-300 font-medium';
+    bText.textContent = sync.message || 'Ejecutando extracción SQL...';
+    startSyncPolling();
+  } else if (sync.status === 'error') {
+    banner.classList.remove('hidden');
+    bSpin.classList.add('hidden');
+    bText.className = 'text-rose-400 font-medium';
+    bText.textContent = sync.message || 'Error en sincronización.';
+  }
+}
+
+function renderKPIs(k) {
+  document.getElementById('activeModePill').textContent = k.modo_label;
+  document.getElementById('kpiKey').textContent = `${fmtNum(k.media_key_aht, 2)}`;
+  document.getElementById('kpiKeySub').textContent = k.media_key_fcr !== k.media_key_aht
+    ? `Key FCR (${k.fecha_fcr}): ${fmtNum(k.media_key_fcr, 2)} · ${fmtNum(k.total_llamadas)} llam.`
+    : `${fmtNum(k.total_llamadas)} llam. · ${fmtNum(k.cumplen_key)} cumplen Key`;
+
+  const pctRank = k.total_agentes > 0 ? ((k.en_ranking / k.total_agentes) * 100).toFixed(1) : '0.0';
+  document.getElementById('kpiRanking').textContent = fmtNum(k.en_ranking);
+  document.getElementById('kpiRankingSub').textContent = `${pctRank}% de ${fmtNum(k.total_agentes)} agentes`;
+
+  document.getElementById('kpiDoble').textContent = fmtNum(k.doble_punto);
+  document.getElementById('kpiDobleSub').textContent = `Ptos FCR: ${fmtNum(k.ptos_fcr_total)} · Ptos AHT: ${fmtNum(k.ptos_aht_total)}`;
+
+  document.getElementById('kpiNear').textContent = fmtNum(k.casi_alcanzan);
+  document.getElementById('kpiNearSub').textContent = `Agentes sin punto aún`;
+
+  const fcrStr = k.fcr_global !== null ? `${fmtNum(k.fcr_global, 1)}%` : 'En cierre';
+  const ahtStr = k.aht_global !== null ? `${fmtNum(k.aht_global, 0)}s` : '--';
+  document.getElementById('kpiFcrAht').textContent = `${fcrStr} / ${ahtStr}`;
+  document.getElementById('kpiFcrAhtSub').textContent = `FCR cerrado vs AHT ponderado`;
+
+  document.getElementById('cntRanking').textContent = fmtNum(k.en_ranking);
+  document.getElementById('cntNear').textContent = fmtNum(k.casi_alcanzan);
+}
+
+function renderPodium(rows) {
+  const g = document.getElementById('podiumGrid');
+  if (!rows || rows.length === 0) {
+    g.innerHTML = '';
+    return;
+  }
+  const medals = [
+    { icon: '🥇', ring: 'border-amber-400/50 bg-gradient-to-br from-amber-500/15 to-slate-900/90', tag: '1er Lugar' },
+    { icon: '🥈', ring: 'border-slate-400/40 bg-gradient-to-br from-slate-400/15 to-slate-900/90', tag: '2do Lugar' },
+    { icon: '🥉', ring: 'border-orange-400/40 bg-gradient-to-br from-orange-500/15 to-slate-900/90', tag: '3er Lugar' },
+  ];
+  g.innerHTML = rows.slice(0, 3).map((r, i) => {
+    const m = medals[i];
+    const badge = COLA_BADGE[r.cola] || COLA_BADGE.General;
+    const fcrTxt = r.fcr !== null ? `${fmtNum(r.fcr, 1)}%` : 'En cierre';
+    const ahtTxt = r.aht !== null ? `${fmtNum(r.aht, 0)}s` : '--';
+    return `
+      <div class="rounded-2xl p-4 border ${m.ring} flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-300">
+            <span class="text-xl">${m.icon}</span>
+            <span>${m.tag}</span>
+            <span class="px-2 py-0.5 rounded-full border text-[10px] ${badge}">${r.cola}</span>
+          </div>
+          <div class="text-sm sm:text-base font-extrabold text-white truncate mt-1" title="${r.agente}">${r.agente}</div>
+          <div class="text-xs text-slate-400 truncate">${r.supervisor} · ${fmtNum(r.atendidas)} llam.</div>
+          <div class="text-[11px] text-slate-300 mt-1.5 flex items-center gap-2">
+            <span>FCR: <b>${fcrTxt}</b></span>
+            <span>·</span>
+            <span>AHT: <b>${ahtTxt}</b></span>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-3xl font-black text-amber-300 leading-none">${r.total_ptos}</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-1">PTS TOTAL</div>
+          <div class="text-[11px] mt-1 flex gap-1 justify-end">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">F:${r.ptos_fcr}</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">A:${r.ptos_aht}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderRankingTable(rows, modo) {
+  const tb = document.getElementById('rankingTbody');
+  document.getElementById('rankTableCount').textContent = `${fmtNum(rows.length)} participantes`;
+  if (!rows.length) {
+    tb.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400">No hay agentes en el ranking oficial con los filtros seleccionados.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = rows.map(r => {
+    const badge = COLA_BADGE[r.cola] || COLA_BADGE.General;
+    const fcrOk = r.fcr !== null && r.fcr >= r.meta_fcr;
+    const ahtOk = r.aht !== null && r.aht <= r.meta_aht;
+    const fcrCell = r.fcr !== null
+      ? `<span class="font-semibold ${fcrOk ? 'text-emerald-400' : 'text-slate-300'}">${fmtNum(r.fcr, 1)}%</span><div class="text-[10px] text-slate-500">≥${r.meta_fcr}%</div>`
+      : `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">${r.fcr_estado}</span>`;
+    const ahtCell = r.aht !== null
+      ? `<span class="font-semibold ${ahtOk ? 'text-sky-400' : 'text-slate-300'}">${fmtNum(r.aht, 0)}s</span><div class="text-[10px] text-slate-500">≤${r.meta_aht}s</div>`
+      : `<span class="text-slate-500">--</span>`;
+    const keyTxt = modo === 'acumulado'
+      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">${r.dias_con_llave}/${r.dias_activos}d</span>`
+      : (modo === 'hoy'
+        ? `<div class="text-[11px] space-x-1"><span title="Llave AHT D-1" class="${r.key_aht ? 'text-sky-400' : 'text-slate-600'}">A:${r.key_aht ? '✓' : '✗'}</span><span title="Llave FCR D-8" class="${r.key_fcr ? 'text-emerald-400' : 'text-slate-600'}">F:${r.key_fcr ? '✓' : '✗'}</span></div>`
+        : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold">✓ Key</span>`);
+    const posIcon = r.pos === 1 ? '🥇' : (r.pos === 2 ? '🥈' : (r.pos === 3 ? '🥉' : r.pos));
+    return `
+      <tr class="hover:bg-slate-800/40 transition">
+        <td class="py-2.5 px-3 text-center font-bold text-slate-300">${posIcon}</td>
+        <td class="py-2.5 px-3">
+          <div class="font-semibold text-white">${r.agente}</div>
+          <div class="text-[11px] text-slate-400">${r.usuario} · CCMS ${r.id_ccms}</div>
+        </td>
+        <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full border text-xs font-semibold ${badge}">${r.cola}</span></td>
+        <td class="py-2.5 px-3">
+          <div class="text-slate-200 text-xs font-medium">${r.supervisor}</div>
+          <div class="text-[11px] text-slate-500">${r.acm}</div>
+        </td>
+        <td class="py-2.5 px-3 text-right">
+          <div class="font-bold text-white">${fmtNum(r.atendidas)}</div>
+          <div class="text-[10px] text-slate-500">Key ${fmtNum(r.media_key, 1)}</div>
+        </td>
+        <td class="py-2.5 px-3 text-center">${keyTxt}</td>
+        <td class="py-2.5 px-3 text-right">${fcrCell}</td>
+        <td class="py-2.5 px-3 text-right">${ahtCell}</td>
+        <td class="py-2.5 px-3 text-center bg-emerald-950/15">
+          <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-lg font-extrabold ${r.ptos_fcr > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-600'}">${r.ptos_fcr}</span>
+        </td>
+        <td class="py-2.5 px-3 text-center bg-sky-950/15">
+          <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-lg font-extrabold ${r.ptos_aht > 0 ? 'bg-sky-500/20 text-sky-300' : 'text-slate-600'}">${r.ptos_aht}</span>
+        </td>
+        <td class="py-2.5 px-3 text-center bg-amber-950/15">
+          <span class="inline-flex items-center justify-center min-w-[32px] px-2.5 py-0.5 rounded-lg font-black text-sm ${r.total_ptos >= 2 ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40' : 'bg-slate-800 text-white'}">${r.total_ptos}</span>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function setNearFilter(f) {
+  state.nearFilter = f;
+  ['nfTodos', 'nfLlave', 'nfKpi'].forEach(id => {
+    document.getElementById(id).className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium';
+  });
+  const active = f === 'Todos' ? 'nfTodos' : (f === 'Falta solo Llave' ? 'nfLlave' : 'nfKpi');
+  document.getElementById(active).className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold';
+  if (state.data) renderNearTable(state.data.casi_alcanzan);
+}
+
+function renderNearTable(rows) {
+  const tb = document.getElementById('nearTbody');
+  let filtered = rows || [];
+  if (state.nearFilter === 'Falta solo Llave') {
+    filtered = filtered.filter(r => r.categoria.startsWith('Falta solo Llave'));
+  } else if (state.nearFilter === 'Cumplió Llave') {
+    filtered = filtered.filter(r => r.categoria.startsWith('Cumplió Llave'));
+  }
+
+  if (!filtered.length) {
+    tb.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">No hay agentes en esta categoría.</td></tr>`;
+    return;
+  }
+
+  tb.innerHTML = filtered.map(r => {
+    const badge = COLA_BADGE[r.cola] || COLA_BADGE.General;
+    const tagColor = r.prioridad === 1
+      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+      : (r.prioridad === 2 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+      : (r.prioridad === 3 ? 'bg-violet-500/15 text-violet-300 border-violet-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'));
+    const fcrTxt = r.fcr !== null
+      ? `<span class="${r.cumple_fcr_raw ? 'text-emerald-400 font-bold' : 'text-rose-300'}">${fmtNum(r.fcr, 1)}%</span> <span class="text-[10px] text-slate-500">(≥${r.meta_fcr}%)</span>`
+      : `<span class="text-slate-500 text-xs">${r.fcr_estado}</span>`;
+    const ahtTxt = r.aht !== null
+      ? `<span class="${r.cumple_aht_raw ? 'text-sky-400 font-bold' : 'text-rose-300'}">${fmtNum(r.aht, 0)}s</span> <span class="text-[10px] text-slate-500">(≤${r.meta_aht}s)</span>`
+      : `<span class="text-slate-500">--</span>`;
+    return `
+      <tr class="hover:bg-slate-800/40 transition">
+        <td class="py-2.5 px-3">
+          <div class="font-semibold text-white">${r.agente}</div>
+          <div class="text-[11px] text-slate-400">${r.usuario} · CCMS ${r.id_ccms}</div>
+        </td>
+        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full border text-xs font-semibold ${badge}">${r.cola}</span></td>
+        <td class="py-2.5 px-3 text-xs text-slate-300">${r.supervisor}</td>
+        <td class="py-2.5 px-3 text-right">
+          <span class="font-bold ${r.cumple_key ? 'text-emerald-400' : 'text-amber-300'}">${fmtNum(r.atendidas)}</span>
+          <span class="text-xs text-slate-500">/ ${fmtNum(r.media_key, 1)}</span>
+        </td>
+        <td class="py-2.5 px-3 text-center">
+          ${r.cumple_key ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold">✓ Sí</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-xs font-bold">✗ No</span>'}
+        </td>
+        <td class="py-2.5 px-3 text-right">${fcrTxt}</td>
+        <td class="py-2.5 px-3 text-right">${ahtTxt}</td>
+        <td class="py-2.5 px-3">
+          <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-medium ${tagColor}">${r.motivo}</span>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function renderColasTable(rows) {
+  const tb = document.getElementById('colasTbody');
+  tb.innerHTML = (rows || []).map(c => {
+    const badge = COLA_BADGE[c.cola] || COLA_BADGE.General;
+    const fcrOk = c.fcr_real !== null && c.fcr_real >= c.meta_fcr;
+    const ahtOk = c.aht_real !== null && c.aht_real <= c.meta_aht;
+    return `
+      <tr class="hover:bg-slate-800/40">
+        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full border text-xs font-bold ${badge}">${c.cola}</span></td>
+        <td class="py-3 px-3 text-center text-slate-300 font-semibold">≥ ${c.meta_fcr}%</td>
+        <td class="py-3 px-3 text-center text-slate-300 font-semibold">≤ ${c.meta_aht}s</td>
+        <td class="py-3 px-3 text-right text-slate-200">${fmtNum(c.agentes)}</td>
+        <td class="py-3 px-3 text-right text-slate-200">${fmtNum(c.cumplen_key)}</td>
+        <td class="py-3 px-3 text-right font-bold text-white">${fmtNum(c.en_ranking)}</td>
+        <td class="py-3 px-3 text-right text-amber-300 font-semibold">${fmtNum(c.doble_pto)}</td>
+        <td class="py-3 px-3 text-right font-bold ${fcrOk ? 'text-emerald-400' : 'text-rose-300'}">${c.fcr_real !== null ? fmtNum(c.fcr_real, 1) + '%' : '--'}</td>
+        <td class="py-3 px-3 text-right font-bold ${ahtOk ? 'text-sky-400' : 'text-rose-300'}">${c.aht_real !== null ? fmtNum(c.aht_real, 0) + 's' : '--'}</td>
+        <td class="py-3 px-3 text-center font-extrabold text-emerald-300">${fmtNum(c.ptos_fcr)}</td>
+        <td class="py-3 px-3 text-center font-extrabold text-sky-300">${fmtNum(c.ptos_aht)}</td>
+        <td class="py-3 px-3 text-center font-black text-amber-300">${fmtNum(c.total_ptos)}</td>
+      </tr>`;
+  }).join('');
+}
+
+function renderCharts(data) {
+  const ev = data.evolucion_diaria || [];
+  const ctx1 = document.getElementById('chartDaily').getContext('2d');
+  if (state.chartDaily) state.chartDaily.destroy();
+  state.chartDaily = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: ev.map(x => x.fecha.slice(5)),
+      datasets: [
+        { label: 'PTOS FCR (Cerrado)', data: ev.map(x => x.ptos_fcr), backgroundColor: 'rgba(16, 185, 129, 0.75)', borderRadius: 4, yAxisID: 'y' },
+        { label: 'PTOS AHT (D-1)', data: ev.map(x => x.ptos_aht), backgroundColor: 'rgba(56, 189, 248, 0.75)', borderRadius: 4, yAxisID: 'y' },
+        { label: 'Llave Global (Media)', data: ev.map(x => x.media_key), type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, pointRadius: 3, yAxisID: 'y1' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+        y: { position: 'left', ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+        y1: { position: 'right', ticks: { color: '#fbbf24' }, grid: { drawOnChartArea: false } },
+      }
+    }
+  });
+
+  const colas = data.resumen_colas || [];
+  const ctx2 = document.getElementById('chartColas').getContext('2d');
+  if (state.chartColas) state.chartColas.destroy();
+  state.chartColas = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: colas.map(c => c.cola),
+      datasets: [
+        { label: 'PTOS FCR', data: colas.map(c => c.ptos_fcr), backgroundColor: 'rgba(16, 185, 129, 0.8)', borderRadius: 5 },
+        { label: 'PTOS AHT', data: colas.map(c => c.ptos_aht), backgroundColor: 'rgba(56, 189, 248, 0.8)', borderRadius: 5 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+      }
+    }
+  });
+}
+
+function renderConfigPanel(cfg, filters, sync) {
+  if (!cfg) return;
+  const order = ['General', 'Soho', 'OTT', 'EasY', 'Factura', 'Canjes'];
+  document.getElementById('cfgMetasTbody').innerHTML = order.map(c => {
+    const m = (cfg.metas && cfg.metas[c]) || { fcr: 68, aht: 675 };
+    const badge = COLA_BADGE[c] || COLA_BADGE.General;
+    return `
+      <tr>
+        <td class="py-2.5"><span class="px-2.5 py-0.5 rounded-full border text-xs font-bold ${badge}">${c}</span></td>
+        <td class="py-2.5 text-center">
+          <input id="metaFcr_${c}" type="number" step="0.5" value="${m.fcr}" class="w-24 text-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-semibold" />
+        </td>
+        <td class="py-2.5 text-center">
+          <input id="metaAht_${c}" type="number" step="5" value="${m.aht}" class="w-24 text-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-semibold" />
+        </td>
+      </tr>`;
+  }).join('');
+  document.getElementById('cfgKeyMode').value = cfg.key_mode || 'exact';
+
+  state.overridesDraft = Object.assign({}, cfg.supervisor_overrides || {});
+  if (filters && filters.supervisores) {
+    const sups = filters.supervisores.filter(s => s !== 'Todos');
+    document.getElementById('cfgOvSup').innerHTML = sups.map(s => `<option value="${s}">${s}</option>`).join('');
+  }
+  renderOverridesList();
+
+  const hist = (sync && sync.history) || [];
+  document.getElementById('syncHistoryList').innerHTML = hist.length
+    ? hist.map(h => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/80 border border-slate-800">
+          <div>
+            <div class="font-semibold text-slate-200">${h.requested_by || h.source}</div>
+            <div class="text-[11px] text-slate-500">${h.timestamp}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-emerald-400 font-semibold">${fmtNum(h.rows)} reg.</div>
+            <div class="text-[10px] text-slate-500">${h.duration_sec || 0}s</div>
+          </div>
+        </div>`).join('')
+    : '<p class="text-slate-500">Sin actualizaciones registradas aún.</p>';
+}
+
+function renderOverridesList() {
+  const el = document.getElementById('cfgOvList');
+  const entries = Object.entries(state.overridesDraft || {});
+  if (!entries.length) {
+    el.innerHTML = '<p class="text-slate-500">Sin reasignaciones manuales (usa el Split oficial de BD).</p>';
+    return;
+  }
+  el.innerHTML = entries.map(([sup, col]) => `
+    <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+      <span><b class="text-white">${sup}</b> → <span class="text-sky-300 font-semibold">${col}</span></span>
+      <button onclick="removeOverride('${sup.replace(/'/g, "\\'")}')" class="text-rose-400 hover:text-rose-300 font-bold">Quitar</button>
+    </div>`).join('');
+}
+
+function addOverride() {
+  const sup = document.getElementById('cfgOvSup').value;
+  const col = document.getElementById('cfgOvCola').value;
+  if (!sup) return;
+  state.overridesDraft[sup] = col;
+  renderOverridesList();
+}
+
+function removeOverride(sup) {
+  delete state.overridesDraft[sup];
+  renderOverridesList();
+}
+
+async function saveConfig() {
+  const pin = document.getElementById('cfgPin').value.trim();
+  const msg = document.getElementById('cfgStatusMsg');
+  if (!pin) {
+    msg.className = 'text-xs text-rose-400 font-medium';
+    msg.textContent = 'Ingresa el PIN para guardar.';
+    return;
+  }
+  const metas = {};
+  ['General', 'Soho', 'OTT', 'EasY', 'Factura', 'Canjes'].forEach(c => {
+    metas[c] = {
+      fcr: parseFloat(document.getElementById(`metaFcr_${c}`).value) || 68,
+      aht: parseFloat(document.getElementById(`metaAht_${c}`).value) || 675,
+    };
+  });
+  try {
+    const res = await fetch('./api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pin,
+        metas,
+        key_mode: document.getElementById('cfgKeyMode').value,
+        supervisor_overrides: state.overridesDraft,
+      })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.detail || 'Error al guardar');
+    msg.className = 'text-xs text-emerald-400 font-medium';
+    msg.textContent = '✓ Metas y reglas guardadas. Ranking recalculado.';
+    document.getElementById('cfgPin').value = '';
+    loadData();
+  } catch (e) {
+    msg.className = 'text-xs text-rose-400 font-medium';
+    msg.textContent = `✗ ${e.message}`;
+  }
+}
+
+// REMOTE SYNC MODAL
+function openSyncModal() {
+  document.getElementById('syncModal').classList.remove('hidden');
+  document.getElementById('syncModalErr').classList.add('hidden');
+  const sync = state.data && state.data.sync;
+  const info = document.getElementById('modalBridgeInfo');
+  if (sync && sync.bridge_online) {
+    info.className = 'rounded-xl p-3 text-xs border bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+    info.innerHTML = '<b>✓ Puente SQL Online:</b> El servidor corporativo está conectado. La actualización tardará aprox. 15-25 segundos.';
+  } else {
+    info.className = 'rounded-xl p-3 text-xs border bg-amber-500/10 border-amber-500/30 text-amber-200';
+    info.innerHTML = '<b>⚠ Puente SQL en espera:</b> Tu solicitud quedará en cola y se ejecutará automáticamente apenas el puente corporativo se conecte.';
+  }
+}
+
+function closeSyncModal() {
+  document.getElementById('syncModal').classList.add('hidden');
+}
+
+async function triggerRemoteSync() {
+  const pin = document.getElementById('syncPin').value.trim();
+  const name = document.getElementById('syncName').value.trim() || 'Operación';
+  const errEl = document.getElementById('syncModalErr');
+  errEl.classList.add('hidden');
+  if (!pin) {
+    errEl.textContent = 'Ingresa el PIN operativo.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  try {
+    const res = await fetch('./api/sync/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin, requested_by: name }),
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.detail || 'PIN incorrecto');
+    document.getElementById('syncPin').value = '';
+    closeSyncModal();
+    updateSyncHeader(out.sync);
+    startSyncPolling();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+function startSyncPolling() {
+  if (state.syncPollTimer) return;
+  state.syncPollTimer = setInterval(async () => {
+    try {
+      const res = await fetch('./api/sync/status');
+      const st = await res.json();
+      updateSyncHeader(st);
+      if (st.status === 'done' || st.status === 'error' || st.status === 'idle') {
+        clearInterval(state.syncPollTimer);
+        state.syncPollTimer = null;
+        if (st.status === 'done') {
+          const bText = document.getElementById('syncBannerText');
+          const bSpin = document.getElementById('syncBannerSpinner');
+          bSpin.classList.add('hidden');
+          bText.textContent = `✓ ${st.message}`;
+          setTimeout(() => document.getElementById('syncBanner').classList.add('hidden'), 6000);
+          loadData();
+        }
+      }
+    } catch (_) {}
+  }, 3000);
+}
+
+function exportExcel() {
+  window.location.href = `./api/export/excel?${buildQueryParams()}`;
+}
+
+// Init
+loadData();
+// Refrescar estado del puente cada 60s
+setInterval(async () => {
+  try {
+    const r = await fetch('./api/sync/status');
+    updateSyncHeader(await r.json());
+  } catch (_) {}
+}, 60000);
+</script>
+</body>
+</html>

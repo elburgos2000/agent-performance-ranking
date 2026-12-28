@@ -1,0 +1,37 @@
+================================================================================
+  GUIA RAPIDA PARA DELEGADO - ACTUALIZACION WEB RANKING FCR & AHT (Kestrel Telecom UNIT_A)
+================================================================================
+
+URL de la Web : http://127.0.0.1/ranking/
+PIN Operativo : 2026  (sirve para el boton "Actualizar Datos" y editar Metas)
+
+REQUISITOS:
+  - Estar conectado a la red corporativa / VPN de NovaCore BPO.
+  - Tener acceso de lectura a SQL Server TPCCP-DB08\SCDOM (BD Kestrel Telecom).
+  - NO necesitas instalar Python, ni permisos de Google Cloud, ni llaves SSH.
+
+COMO USARLO (descomprime esta carpeta en Documentos o Escritorio):
+
+  OPCION A - Actualizar a demanda en 1 clic:
+    Haz doble clic en:  1_ACTUALIZAR_AHORA.bat
+    Espera ~20 segundos hasta ver [OK] Web actualizada.
+
+  OPCION B - Dejar actualizacion 100% automatica + boton de la web activo:
+    Haz doble clic en:  2_ACTIVAR_PUENTE_AUTO.bat
+    Mientras esa ventana este abierta:
+      1) En la web aparecera "Puente SQL: Online" en verde.
+      2) Cualquier persona con el PIN (2026) podra presionar "Actualizar Datos"
+         en la web y tu PC actualizara todo en ~20s automaticamente.
+      3) Se actualizara solo todos los dias a las 08:00, 11:00 y 15:00.
+
+  OPCION C - Que arranque solo cada dia en segundo plano (sin ventana):
+    Haz doble clic UNA sola vez en:  3_INSTALAR_AUTOARRANQUE.bat
+    Para desactivarlo cuando Brayan regrese de vacaciones:
+      Presiona Win + R, escribe  shell:startup  y borra "Puente_Ranking_FCR_AHT".
+
+NOTAS IMPORTANTES:
+  - La consulta trae automaticamente el MES ANTERIOR COMPLETO + MES ACTUAL al dia.
+  - AHT va a D-1 (ayer) y FCR 7D va a D-8 (estado cerrado).
+  - Incluye blindaje automatico para el cambio de mes / 1 al 5 de enero.
+  - Incluye las 6 colas separadas: General, Soho, OTT, EasY, Factura y Canjes.
+================================================================================
